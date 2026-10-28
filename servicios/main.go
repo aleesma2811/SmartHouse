@@ -42,6 +42,7 @@ func heartbeatHandler(w http.ResponseWriter, r *http.Request) {
 func main() {
 	db.DBConnection()
 
+	// db.DB.AutoMigrate(models.Servicio{}, models.Lectura{})
 	db.DB.AutoMigrate(models.Servicio{})
 
 	// Inyección de dependencias
@@ -56,6 +57,7 @@ func main() {
 	kafkaCtx, stopKafka := context.WithCancel(context.Background())
 	defer stopKafka()
 	go consumeRoomEvents(kafkaCtx, []string{kafkaBroker}, servicioRepo)
+	// go consumeLecturas(kafkaCtx, []string{kafkaBroker}, servicioRepo)
 
 	lis, err := net.Listen("tcp", grpcPort)
 	if err != nil {
