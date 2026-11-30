@@ -1,5 +1,5 @@
 # Etapa 1: compilar el binario
-FROM golang:1.27rc2-alpine3.24 AS build
+FROM golang:1.26-alpine AS build
 
 WORKDIR /app
 
