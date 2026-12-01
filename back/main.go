@@ -16,8 +16,10 @@ import (
 	"github.com/back/pb"
 	"github.com/back/repository"
 	"github.com/back/routes"
+	"github.com/back/tlsconf"
 	"github.com/gorilla/mux"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/reflection"
 )
 
@@ -69,7 +71,14 @@ func main() {
 	if err != nil {
 		log.Fatalf("no se pudo abrir el puerto gRPC %s: %v", grpcPort, err)
 	}
-	grpcSrv := grpc.NewServer()
+
+	// Carga de certificados
+	tlsCfg, err := tlsconf.Server()
+	if err != nil {
+		log.Fatalf("mTLS: %v", err)
+	}
+	grpcSrv := grpc.NewServer(grpc.Creds(credentials.NewTLS(tlsCfg)))
+
 	pb.RegisterRoomServiceServer(grpcSrv, grpcserver.NewRoomServer(roomRepo))
 	reflection.Register(grpcSrv) // permite `grpcurl list` / `describe` sin el .proto
 	go func() {

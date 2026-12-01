@@ -17,7 +17,9 @@ import (
 	"github.com/inmuebles/pb"
 	"github.com/inmuebles/repository"
 	"github.com/inmuebles/routes"
+	"github.com/inmuebles/tlsconf"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/reflection"
 )
 
@@ -67,7 +69,14 @@ func main() {
 	if err != nil {
 		log.Fatalf("no se pudo abrir el puerto gRPC %s: %v", grpcPort, err)
 	}
-	grpcSrv := grpc.NewServer()
+
+	// Carga de certificados
+	tlsCfg, err := tlsconf.Server()
+	if err != nil {
+		log.Fatalf("mTLS: %v", err)
+	}
+	grpcSrv := grpc.NewServer(grpc.Creds(credentials.NewTLS(tlsCfg)))
+
 	pb.RegisterInmuebleServiceServer(grpcSrv, grpcserver.NewInmuebleServer(inmuebleRepo))
 	reflection.Register(grpcSrv) // permite `grpcurl list` / `describe` sin el .proto
 	go func() {
