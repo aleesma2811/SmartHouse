@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: back
+  labels:
+    app: back
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: back
+  template:
+    metadata:
+      labels:
+        app: back
+    spec:
+      containers:
+        - name: back
+          image: back:latest # Imagen construida en minikube
+          imagePullPolicy: Never # Local
+          ports:
+            - name: http
+              containerPort: 4000
+            - name: grpc
+              containerPort: 5000
+          envFrom:
+            - configMapRef:
+                name: smarthouse-config
+            - secretRef:
+                name: db-credentials
+          env:
+            - name: INSTANCE_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: INMUEBLES_GRPC_ADDR
+              value: inmuebles:5002
+          readinessProbe:
+            httpGet:
+              path: /heartbeat
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: back
+spec:
+  type: ClusterIP
+  selector:
+    app: back
+  ports:
+    - name: http
+      port: 4000
+      targetPort: http
+    - name: grpc
+      port: 5000
+      targetPort: grpc
+ 

@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inmuebles
+  labels:
+    app: inmuebles
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: inmuebles
+  template:
+    metadata:
+      labels:
+        app: inmuebles
+    spec:
+      containers:
+        - name: inmuebles
+          image: inmuebles:latest
+          imagePullPolicy: Never
+          ports:
+            - name: http
+              containerPort: 4002
+            - name: grpc
+              containerPort: 5002
+          envFrom:
+            - configMapRef:
+                name: smarthouse-config
+            - secretRef:
+                name: db-credentials
+          env:
+            - name: INSTANCE_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          readinessProbe:
+            httpGet:
+              path: /heartbeat
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inmuebles
+spec:
+  type: ClusterIP
+  selector:
+    app: inmuebles
+  ports:
+    - name: http
+      port: 4002
+      targetPort: http
+    - name: grpc
+      port: 5002
+      targetPort: grpc
