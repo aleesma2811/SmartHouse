@@ -49,6 +49,14 @@ spec:
               memory: 32Mi
             limits:
               memory: 128Mi
+          volumeMounts:
+            - name: tls-certs
+              mountPath: /etc/ssl/certs/grpc
+              readOnly: true
+      volumes:
+        - name: tls-certs
+          secret:
+            secretName: inmuebles-tls
 ---
 apiVersion: v1
 kind: Service
