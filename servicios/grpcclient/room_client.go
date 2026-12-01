@@ -5,8 +5,9 @@ import (
 	"time"
 
 	"github.com/servicios/pb"
+	"github.com/servicios/tlsconf"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/credentials"
 )
 
 type RoomClient struct {
@@ -14,8 +15,13 @@ type RoomClient struct {
 	client pb.RoomServiceClient
 }
 
+// Certificado que valida que el cliente sea back
 func NewRoomClient(addr string) (*RoomClient, error) {
-	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	tlsCfg, err := tlsconf.Client("back")
+	if err != nil {
+		return nil, err
+	}
+	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(credentials.NewTLS(tlsCfg)))
 	if err != nil {
 		return nil, err
 	}

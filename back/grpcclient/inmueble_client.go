@@ -5,8 +5,9 @@ import (
 	"time"
 
 	"github.com/back/pb"
+	"github.com/back/tlsconf"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/credentials"
 )
 
 type InmuebleClient struct {
@@ -14,8 +15,13 @@ type InmuebleClient struct {
 	client pb.InmuebleServiceClient
 }
 
+// Certificado que valida que el cliente sea inmuebles
 func NewInmuebleClient(addr string) (*InmuebleClient, error) {
-	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	tlsCfg, err := tlsconf.Client("inmuebles")
+	if err != nil {
+		return nil, err
+	}
+	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(credentials.NewTLS(tlsCfg)))
 	if err != nil {
 		return nil, err
 	}
