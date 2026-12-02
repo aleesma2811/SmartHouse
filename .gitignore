@@ -1,1 +1,8 @@
 .env
+certs/
+
+# Binarios compilados
+/back/back
+/inmuebles/inmuebles
+/servicios/servicios
+certs/

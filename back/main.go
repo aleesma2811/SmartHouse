@@ -18,6 +18,7 @@ import (
 	"github.com/back/routes"
 	"github.com/back/tlsconf"
 	"github.com/gorilla/mux"
+	"github.com/smarthouse/observability"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/reflection"
@@ -42,12 +43,14 @@ func heartbeatHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
+	obs, shutdown := observability.Init("back")
+	defer shutdown()
 	db.DBConnection()
 
 	db.DB.AutoMigrate(models.Room{})
 
 	// Kafka
-	// Back publica en rooms.events y onsume inmuebles.events
+	// Back publica en rooms.events y consume inmuebles.events
 	kafkaBroker := envOr("KAFKA_BROKER", "kafka:9092")
 	brokers := []string{kafkaBroker}
 	for _, topic := range []string{events.TopicInmuebles, events.TopicRooms} {
@@ -77,7 +80,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("mTLS: %v", err)
 	}
-	grpcSrv := grpc.NewServer(grpc.Creds(credentials.NewTLS(tlsCfg)))
+	grpcSrv := grpc.NewServer(
+		grpc.Creds(credentials.NewTLS(tlsCfg)),
+		grpc.ChainUnaryInterceptor(obs.UnaryServerInterceptor()),
+	)
 
 	pb.RegisterRoomServiceServer(grpcSrv, grpcserver.NewRoomServer(roomRepo))
 	reflection.Register(grpcSrv) // permite `grpcurl list` / `describe` sin el .proto
@@ -88,13 +94,16 @@ func main() {
 		}
 	}()
 
-	inmuebleClient, err := grpcclient.NewInmuebleClient(envOr("INMUEBLES_GRPC_ADDR", "nginx:8001"))
+	inmuebleClient, err := grpcclient.NewInmuebleClient(envOr("INMUEBLES_GRPC_ADDR", "nginx:8001"),
+		grpc.WithChainUnaryInterceptor(obs.UnaryClientInterceptor()))
 	if err != nil {
 		log.Fatalf("cliente gRPC de inmuebles: %v", err)
 	}
 	defer inmuebleClient.Close()
 
 	r := mux.NewRouter()
+	r.Use(obs.HTTPMiddleware)
+	r.Handle("/metrics", obs.MetricsHandler())
 
 	r.HandleFunc("/", routes.HomeHandler)
 	r.HandleFunc("/heartbeat", heartbeatHandler).Methods("GET")

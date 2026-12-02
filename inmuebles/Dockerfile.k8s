@@ -1,0 +1,13 @@
+FROM golang:1.26-alpine AS build
+WORKDIR /src
+COPY observability/ ./observability/
+COPY inmuebles/go.mod inmuebles/go.sum ./inmuebles/
+WORKDIR /src/inmuebles
+RUN go mod download
+COPY inmuebles/ ./
+RUN CGO_ENABLED=0 go build -o /bin/app .
+
+FROM alpine:3.24
+COPY --from=build /bin/app /app
+EXPOSE 4002 5002
+CMD ["/app"]

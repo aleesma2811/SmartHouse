@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: inmuebles
-          image: inmuebles:latest
+          image: inmuebles:v5
           imagePullPolicy: Never
           ports:
             - name: http

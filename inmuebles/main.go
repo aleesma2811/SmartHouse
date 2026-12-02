@@ -18,6 +18,7 @@ import (
 	"github.com/inmuebles/repository"
 	"github.com/inmuebles/routes"
 	"github.com/inmuebles/tlsconf"
+	"github.com/smarthouse/observability"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/reflection"
@@ -49,6 +50,9 @@ func heartbeatHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
+	obs, shutdown := observability.Init("inmuebles")
+	defer shutdown()
+
 	db.DBConnection()
 
 	db.DB.AutoMigrate(models.Inmueble{})
@@ -87,6 +91,8 @@ func main() {
 	}()
 
 	r := mux.NewRouter()
+	r.Use(obs.HTTPMiddleware)
+	r.Handle("/metrics", obs.MetricsHandler())
 
 	r.HandleFunc("/", routes.HomeHandler)
 	r.HandleFunc("/heartbeat", heartbeatHandler).Methods("GET")

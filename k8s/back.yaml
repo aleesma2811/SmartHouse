@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: back
-          image: back:latest # Imagen construida en minikube
+          image: back:v5 # Imagen construida en minikube
           imagePullPolicy: Never # Local
           ports:
             - name: http

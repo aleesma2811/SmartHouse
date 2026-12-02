@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: servicios
-          image: servicios:latest
+          image: servicios:v5
           imagePullPolicy: Never
           ports:
             - name: http

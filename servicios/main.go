@@ -18,6 +18,7 @@ import (
 	"github.com/servicios/repository"
 	"github.com/servicios/routes"
 	"github.com/servicios/tlsconf"
+	"github.com/smarthouse/observability"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/reflection"
@@ -42,6 +43,8 @@ func heartbeatHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
+	obs, shutdown := observability.Init("servicios")
+	defer shutdown()
 	db.DBConnection()
 
 	// db.DB.AutoMigrate(models.Servicio{}, models.Lectura{})
@@ -71,7 +74,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("mTLS: %v", err)
 	}
-	grpcSrv := grpc.NewServer(grpc.Creds(credentials.NewTLS(tlsCfg)))
+	grpcSrv := grpc.NewServer(
+		grpc.Creds(credentials.NewTLS(tlsCfg)),
+		grpc.ChainUnaryInterceptor(obs.UnaryServerInterceptor()),
+	)
 
 	pb.RegisterServicioServiceServer(grpcSrv, grpcserver.NewServicioServer(servicioRepo))
 	reflection.Register(grpcSrv) // permite `grpcurl list` / `describe` sin el .proto
@@ -82,13 +88,16 @@ func main() {
 		}
 	}()
 
-	roomClient, err := grpcclient.NewRoomClient(envOr("ROOMS_GRPC_ADDR", "nginx:8001"))
+	roomClient, err := grpcclient.NewRoomClient(envOr("ROOMS_GRPC_ADDR", "nginx:8001"),
+		grpc.WithChainUnaryInterceptor(obs.UnaryClientInterceptor()))
 	if err != nil {
 		log.Fatalf("cliente gRPC de rooms: %v", err)
 	}
 	defer roomClient.Close()
 
 	r := mux.NewRouter()
+	r.Use(obs.HTTPMiddleware)
+	r.Handle("/metrics", obs.MetricsHandler())
 
 	r.HandleFunc("/", routes.HomeHandler)
 	r.HandleFunc("/heartbeat", heartbeatHandler).Methods("GET")

@@ -15,13 +15,13 @@ type RoomClient struct {
 	client pb.RoomServiceClient
 }
 
-// Certificado que valida que el cliente sea back
-func NewRoomClient(addr string) (*RoomClient, error) {
+func NewRoomClient(addr string, extra ...grpc.DialOption) (*RoomClient, error) {
 	tlsCfg, err := tlsconf.Client("back")
 	if err != nil {
 		return nil, err
 	}
-	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(credentials.NewTLS(tlsCfg)))
+	opts := append([]grpc.DialOption{grpc.WithTransportCredentials(credentials.NewTLS(tlsCfg))}, extra...)
+	conn, err := grpc.NewClient(addr, opts...)
 	if err != nil {
 		return nil, err
 	}

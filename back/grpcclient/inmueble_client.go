@@ -16,12 +16,13 @@ type InmuebleClient struct {
 }
 
 // Certificado que valida que el cliente sea inmuebles
-func NewInmuebleClient(addr string) (*InmuebleClient, error) {
+func NewInmuebleClient(addr string, extra ...grpc.DialOption) (*InmuebleClient, error) {
 	tlsCfg, err := tlsconf.Client("inmuebles")
 	if err != nil {
 		return nil, err
 	}
-	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(credentials.NewTLS(tlsCfg)))
+	opts := append([]grpc.DialOption{grpc.WithTransportCredentials(credentials.NewTLS(tlsCfg))}, extra...)
+	conn, err := grpc.NewClient(addr, opts...)
 	if err != nil {
 		return nil, err
 	}
